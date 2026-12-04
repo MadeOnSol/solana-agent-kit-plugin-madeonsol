@@ -93,7 +93,7 @@ npm install solana-agent-kit-plugin-madeonsol
 ```ts
 import { SolanaAgentKit } from "solana-agent-kit";
 import MadeOnSolPlugin from "solana-agent-kit-plugin-madeonsol";
-const agent = new SolanaAgentKit(privateKey, rpcUrl, { MADEONSOL_API_KEY: "msk_..." }); // free tier at https://madeonsol.com/pricing
+const agent = new SolanaAgentKit(privateKey, rpcUrl, { OTHER_API_KEYS: { MADEONSOL_API_KEY: "msk_..." } }); // free tier at https://madeonsol.com/pricing
 agent.use(MadeOnSolPlugin);
 const trades = await agent.methods.kolFeed(agent, { limit: 5, action: "buy" });
 ```
@@ -166,7 +166,7 @@ import { SolanaAgentKit } from "solana-agent-kit";
 import MadeOnSolPlugin from "solana-agent-kit-plugin-madeonsol";
 
 const agent = new SolanaAgentKit(privateKey, rpcUrl, {
-  MADEONSOL_API_KEY: "msk_your_api_key_here",
+  OTHER_API_KEYS: { MADEONSOL_API_KEY: "msk_your_api_key_here" },
 });
 
 agent.use(MadeOnSolPlugin);
@@ -429,7 +429,7 @@ const { stats } = await agent.methods.walletStats(agent, { address: "WALLET_ADDR
 Every successful request populates a module-level `lastRateLimit` (limit / remaining / reset / requestId):
 
 ```ts
-import { lastRateLimit } from "solana-agent-kit-plugin-madeonsol";
+import { lastRateLimit } from "solana-agent-kit-plugin-madeonsol/dist/tools/index.js";
 await agent.methods.kolFeed(agent, { limit: 10 });
 console.log(lastRateLimit); // { limit: "10000", remaining: "9999", reset: "...", requestId: "..." }
 ```
