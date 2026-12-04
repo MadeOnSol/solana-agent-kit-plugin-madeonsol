@@ -687,11 +687,8 @@ export async function tokenBundles(agent: Agent, params: { mint: string; window?
  * Cached 30 s per token. PRO+, API key only.
  */
 export async function tokenBundleShare(agent: Agent, params: { mint: string; window?: "1h" | "6h" | "24h"; min_wallets?: number }) {
-  const qs = new URLSearchParams();
-  if (params.window !== undefined) qs.set("window", params.window);
-  if (params.min_wallets !== undefined) qs.set("min_wallets", String(params.min_wallets));
-  const query = qs.toString() ? `?${qs.toString()}` : "";
-  return restQuery(agent, "GET", `/tokens/${encodeURIComponent(params.mint)}/bundle-share${query}`);
+  const { mint, ...options } = params;
+  return query(agent, `/api/x402/tokens/${encodeURIComponent(mint)}/bundle-share`, options);
 }
 
 /**
@@ -751,7 +748,7 @@ export async function tokenDepth(agent: Agent, params: { mint: string; sizes?: n
  * retry is instant. PRO/ULTRA only.
  */
 export async function tokenHolders(agent: Agent, params: { mint: string }) {
-  return restQuery(agent, "GET", `/tokens/${encodeURIComponent(params.mint)}/holders`);
+  return query(agent, `/api/x402/tokens/${encodeURIComponent(params.mint)}/holders`);
 }
 
 // ── Token locks & vesting + pump.fun fee sharing (PRO+, keyed API only — no x402 route) ──

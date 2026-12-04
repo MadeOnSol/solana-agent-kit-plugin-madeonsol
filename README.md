@@ -84,6 +84,8 @@
 >
 > **New in 1.7.0** *(2026-05-12)* — **Account introspection + filtered token directory.** Two new actions: `meAction` (`GET /me`) returns your tier, daily/burst quota state, remaining requests, and per-feature usage so the agent can self-throttle; `tokensListAction` (`GET /tokens`, PRO+) exposes the full filtered/sortable token directory with MC band, liquidity floor, recent-activity window, primary DEX, authority flags, computed 1h volume floor, MEV-share ceiling, and MC change deltas — defaults to `min_liq=2000` to skip dust. Token responses now carry velocity / MEV-share fields. `/token/{mint}` returns structured 400 errors (`code`, `reason`, `example`, `docs`) instead of bare 400s. Deprecated `avg_entry_mc_usd` removed from leaderboards.
 
+Current holder and bundle-share actions support Solana USDC per-call access through the configured payment client. Bundle-cluster history and per-token KOL trade history still require API-key access. See the [token research guide](https://madeonsol.com/docs/x402-token-research) for coverage and budgets.
+
 ## Quick start (10 seconds)
 
 ```bash
@@ -162,7 +164,16 @@ npm install solana-agent-kit-plugin-madeonsol
 
 ## Usage
 
-> **TypeScript `strict` mode:** solana-agent-kit 2.x takes a wallet (`KeypairWallet`), not a private key, and `.use()` returns the typed agent, so keep its result. Under `strictFunctionTypes` (part of `strict`) the published action handler types do not yet satisfy solana-agent-kit's `Plugin` type and `.use(MadeOnSolPlugin)` reports TS2345. Until a fixed release, set `"strictFunctionTypes": false` or pass `MadeOnSolPlugin as any` (`agent.methods` is then untyped).
+> **TypeScript `strict` mode:** solana-agent-kit 2.x takes a wallet (`KeypairWallet`), not a private key, and `.use()` returns the typed agent, so keep its result. Install `@solana/web3.js@1` next to it: solana-agent-kit 2.x is built on web3.js 1.x, and the 3.x `latest` tag returns a Promise from `Keypair.fromSecretKey`. Under `"strict": true` (which turns on `strictFunctionTypes`) the published action handler types do not yet satisfy solana-agent-kit's `Plugin` type, so the plain `.use(MadeOnSolPlugin)` in the example below reports TS2345. Until a fixed release, the route that keeps `"strict": true` is `.use(MadeOnSolPlugin as any)`; `agent.methods` is then untyped. Alternatively set `"strictFunctionTypes": false`, which keeps `agent.methods` typed.
+
+```ts
+// tsconfig "strict": true: cast the plugin at .use() (agent.methods is untyped)
+const agent = new SolanaAgentKit(wallet, rpcUrl, {
+  OTHER_API_KEYS: { MADEONSOL_API_KEY: "msk_your_api_key_here" },
+}).use(MadeOnSolPlugin as any);
+```
+
+Without `strict` (or with `"strictFunctionTypes": false`):
 
 ```typescript
 import { SolanaAgentKit, KeypairWallet } from "solana-agent-kit";

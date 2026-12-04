@@ -355,7 +355,7 @@ export async function walletTrackerRemove(agent, params) {
 export async function walletTrackerRelabel(agent, params) {
     return restQuery(agent, "PATCH", `/wallet-tracker/watchlist/${encodeURIComponent(params.wallet_address)}`, { label: params.label });
 }
-// ── Sniper detection (added 2026-09-10 — pre-confirm deshred deploy feed) ──
+// ── Sniper detection (added 2026-09-10; ShredPrism early deploy observations since 2026-10-06, ULTRA+) ──
 /** Early deploy observations; ULTRA/BUSINESS/ENTERPRISE API key only. Execution is initially unknown; no guaranteed lead time. */
 export async function sniperRecent(agent, params) {
     const qs = new URLSearchParams();
@@ -530,13 +530,8 @@ export async function tokenBundles(agent, params) {
  * Cached 30 s per token. PRO+, API key only.
  */
 export async function tokenBundleShare(agent, params) {
-    const qs = new URLSearchParams();
-    if (params.window !== undefined)
-        qs.set("window", params.window);
-    if (params.min_wallets !== undefined)
-        qs.set("min_wallets", String(params.min_wallets));
-    const query = qs.toString() ? `?${qs.toString()}` : "";
-    return restQuery(agent, "GET", `/tokens/${encodeURIComponent(params.mint)}/bundle-share${query}`);
+    const { mint, ...options } = params;
+    return query(agent, `/api/x402/tokens/${encodeURIComponent(mint)}/bundle-share`, options);
 }
 /**
  * Every stored KOL trade on one token, newest first, keyset paged with `next_cursor`
@@ -598,7 +593,7 @@ export async function tokenDepth(agent, params) {
  * retry is instant. PRO/ULTRA only.
  */
 export async function tokenHolders(agent, params) {
-    return restQuery(agent, "GET", `/tokens/${encodeURIComponent(params.mint)}/holders`);
+    return query(agent, `/api/x402/tokens/${encodeURIComponent(params.mint)}/holders`);
 }
 function toQuery(params, skip = []) {
     const qs = new URLSearchParams();
