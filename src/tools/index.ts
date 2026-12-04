@@ -473,7 +473,7 @@ export async function walletTrackerRelabel(agent: Agent, params: { wallet_addres
   return restQuery(agent, "PATCH", `/wallet-tracker/watchlist/${encodeURIComponent(params.wallet_address)}`, { label: params.label });
 }
 
-// ── Sniper detection (added 2026-09-10 — pre-confirm deshred deploy feed) ──
+// ── Sniper detection (added 2026-09-10; ShredPrism early deploy observations since 2026-10-06, ULTRA+) ──
 
 /** Early deploy observations; ULTRA/BUSINESS/ENTERPRISE API key only. Execution is initially unknown; no guaranteed lead time. */
 export async function sniperRecent(agent: Agent, params?: { deployer_tier?: string; min_bond_rate?: number; since?: string; watchlist?: boolean; limit?: number }) {
