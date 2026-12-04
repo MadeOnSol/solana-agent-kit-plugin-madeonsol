@@ -91,10 +91,11 @@ npm install solana-agent-kit-plugin-madeonsol
 ```
 
 ```ts
-import { SolanaAgentKit } from "solana-agent-kit";
+import { SolanaAgentKit, KeypairWallet } from "solana-agent-kit";
+import { Keypair } from "@solana/web3.js";
 import MadeOnSolPlugin from "solana-agent-kit-plugin-madeonsol";
-const agent = new SolanaAgentKit(privateKey, rpcUrl, { OTHER_API_KEYS: { MADEONSOL_API_KEY: "msk_..." } }); // free tier at https://madeonsol.com/pricing
-agent.use(MadeOnSolPlugin);
+const wallet = new KeypairWallet(Keypair.fromSecretKey(secretKey), rpcUrl); // secretKey: Uint8Array
+const agent = new SolanaAgentKit(wallet, rpcUrl, { OTHER_API_KEYS: { MADEONSOL_API_KEY: "msk_..." } }).use(MadeOnSolPlugin); // .use() returns the typed agent; free tier at https://madeonsol.com/pricing
 const trades = await agent.methods.kolFeed(agent, { limit: 5, action: "buy" });
 ```
 
@@ -161,15 +162,17 @@ npm install solana-agent-kit-plugin-madeonsol
 
 ## Usage
 
+> **TypeScript `strict` mode:** solana-agent-kit 2.x takes a wallet (`KeypairWallet`), not a private key, and `.use()` returns the typed agent, so keep its result. Under `strictFunctionTypes` (part of `strict`) the published action handler types do not yet satisfy solana-agent-kit's `Plugin` type and `.use(MadeOnSolPlugin)` reports TS2345. Until a fixed release, set `"strictFunctionTypes": false` or pass `MadeOnSolPlugin as any` (`agent.methods` is then untyped).
+
 ```typescript
-import { SolanaAgentKit } from "solana-agent-kit";
+import { SolanaAgentKit, KeypairWallet } from "solana-agent-kit";
+import { Keypair } from "@solana/web3.js";
 import MadeOnSolPlugin from "solana-agent-kit-plugin-madeonsol";
 
-const agent = new SolanaAgentKit(privateKey, rpcUrl, {
+const wallet = new KeypairWallet(Keypair.fromSecretKey(secretKey), rpcUrl); // secretKey: Uint8Array
+const agent = new SolanaAgentKit(wallet, rpcUrl, {
   OTHER_API_KEYS: { MADEONSOL_API_KEY: "msk_your_api_key_here" },
-});
-
-agent.use(MadeOnSolPlugin);
+}).use(MadeOnSolPlugin); // .use() returns the typed agent
 
 // Use via methods
 const trades = await agent.methods.kolFeed(agent, { limit: 10, action: "buy" });
