@@ -1,11 +1,11 @@
 # solana-agent-kit-plugin-madeonsol
 
-> **Six-family early-stream expansion (#457, not activated):** the managed `earlyStream()`
+> **Six-family early-stream (ShredPrism, ULTRA+):** the managed `earlyStream()`
 > client, private-list controls and token/wallet helpers are implemented in the
-> `madeonsol-x402` TypeScript SDK. This package does **not** gain that managed client
-> or new MCP/plugin actions from this PR. Existing sniper compatibility is ULTRA+
-> and deploy-only. See the [release-candidate wire contract](https://madeonsol.com/docs/shredprism-stream.md)
-> for raw WebSocket integration; publication/version parity remains a release gate.
+> `madeonsol-x402` TypeScript SDK (4.1.0+). This package does **not** gain that managed client
+> or new MCP/plugin actions. Existing sniper compatibility is ULTRA+
+> and deploy-only. See the [wire contract](https://madeonsol.com/docs/shredprism-stream.md)
+> for raw WebSocket integration.
 
 [![npm version](https://img.shields.io/npm/v/solana-agent-kit-plugin-madeonsol?style=flat-square)](https://www.npmjs.com/package/solana-agent-kit-plugin-madeonsol)
 [![npm downloads](https://img.shields.io/npm/dm/solana-agent-kit-plugin-madeonsol?style=flat-square)](https://www.npmjs.com/package/solana-agent-kit-plugin-madeonsol)
@@ -18,7 +18,7 @@
 
 <!-- Do not hardcode mutable corpus counts in this summary. Live cross-chain and active-Solana KOL counts, indexed vs profiled deployers and decoded DEX scope have distinct canonical definitions on the website. -->
 
-> Real-time Solana trading intelligence: follow the active Solana KOL roster with <3s latency on paid keys and x402 pay-per-call (free-tier live feeds are 5-min delayed), score the reputation-profiled Solana deployer subset, verify any wallet's CURRENT on-chain holdings straight from its token accounts, surface deshred deploy signals ~500ms before on-chain confirmation, detect multi-KOL coordination, and stream trades from supported Solana DEX programs. Free tier: 200 REST requests/day on eligible endpoints (live feeds 5-min delayed) — no signup payment. Get a key at [madeonsol.com/pricing](https://madeonsol.com/pricing). **Metric scopes and current coverage:** [Solana API](https://madeonsol.com/solana-api) · [DEX registry](https://madeonsol.com/solutions/dex-data) · [Pricing](https://madeonsol.com/pricing).
+> Real-time Solana trading intelligence: follow the active Solana KOL roster with <3s latency on paid keys and x402 pay-per-call (free-tier live feeds are 5-min delayed), score the reputation-profiled Solana deployer subset, verify any wallet's CURRENT on-chain holdings straight from its token accounts, surface early deploy observations (ULTRA+, no guaranteed lead time), detect multi-KOL coordination, and stream trades from supported Solana DEX programs. Free tier: 200 REST requests/day on eligible endpoints (live feeds 5-min delayed) — no signup payment. Get a key at [madeonsol.com/pricing](https://madeonsol.com/pricing). **Metric scopes and current coverage:** [Solana API](https://madeonsol.com/solana-api) · [DEX registry](https://madeonsol.com/solutions/dex-data) · [Pricing](https://madeonsol.com/pricing).
 
 > **Server update 2026-10-05/08 (no package change needed): realtime developer activity and USDC/USDT trade sizing.** The signed webhook event `dev:activity` (PRO+) and the ULTRA+ DEX-socket `dev_subscribe` path deliver `dev_sell`, `dev_buy`, `dev_token_transfer_out` and `dev_token_transfer_in` (a transfer is never a sell). Transfer detection is now the union of the legacy bounded developer-wallet watch and the broad SPL Token/Token-2022 candidate source for attributed creators while live. `transfer_watch_coverage` describes only the legacy watch; `transfer_sources.broad` in the subscribe ack reports broad-source state/gaps. Recovered broad-source rows are REST history only, never retroactive realtime alerts. Missing creator attribution, source gaps and unsupported mixed swap + standalone-transfer cases remain limitations. On `dex:trades`, a swap paid in USDC or USDT now carries `sol_amount` = the SOL equivalent of its stable leg (used by `dust`, `min_sol`, `max_sol`) plus the additive fields `sol_amount_basis` (`native_sol` | `stable_quote_equivalent` | `stable_quote_unconverted`) and `stable_quote`; `stable_quote_unconverted` means `sol_amount` 0 (size unknown). Details: [changelog](https://madeonsol.com/changelog).
 
@@ -222,6 +222,23 @@ const events = await agent.methods.walletTrackerTrades(agent, { limit: 50 });
 | `MADEONSOL_TOKEN_FEE_SHARES_ACTION` | **New 1.23** · "who gets the creator fees", "fee split", "sharing config" — pump.fun creator-fee `SharingConfig` on a coin: `shareholders[]` (`share_bps`, `is_admin`, `is_social_pda` + `social {platform (2 = X), user_id, lifetime_claimed}`, `received_*`), `redirected_bps`, `is_default`, `source` stream / chain; `distributions` rollup, `history[]`, `recent_distributions[]`. **Event history starts 2026-08-17** (PRO+, keyed only) |
 | `MADEONSOL_TOKEN_FEE_CLAIMS_ACTION` | **New 1.23** · "fee claims", "creator fee distributions", "social fee claims" — pump.fun fee-event feed, newest first: `type` distribution (with `payouts[]`) / social_claim / shares_created / shares_updated / shares_reset / creator_transferred / creator_claim (excluded unless `type` asks); filters `mint`, `recipient`, `actor`, `social_platform`, `social_user_id`, `min_sol`, `since` / `before`. Push: WS channel `token:fee_claims` (event `token:fee_claim`). **History starts 2026-08-17** (PRO+, keyed only) |
 | `MADEONSOL_TOKEN_SURGES_ACTION` | **New 1.24** · "token surges", "what is pumping right now", "breakout tokens", "revived tokens", "surge hit rate" — token momentum fires, newest first: `kind` `surge` (token < 30 min old vs its LAUNCH MC; `tier` `early` ≤10 min ≥$12k ≥3× · `strong` ≤30 min ≥$30k ≥6× and ≥2× the 3-min low · `breakout` ≤2 min ≥$45k ≥8×; each once per mint, sustained ≥10 s) or `revival` (no trade candle ≥24 h, then ≥5 buys / ≥$500 buy volume / ≥1.5× the pre-dormancy MC on the tape — never a price mark; `tier` null). Each row: burst `tape` (`unique_buyers` null outside trade coverage), `kol`, `early_buyers` (bundled / sold / sniper), `deployer`, `risk_flags[]` (empty = no flag raised, not verified clean), `outcome` (+1 h) once ≥65 min old; `stats: "1"` = per-(kind, tier) hit-rates. Filters `kind`, `tier`, `mint`, `launchpad`, `deployer_tier`, `min_mc_usd` / `max_mc_usd`, `min_buys`, `exclude_flags`, `only_clean`; cursors `since` / `before`. Push: WS channel `token:surges` (events `token:surge` / `token:revival`) (PRO+, keyed only) |
+| `MADEONSOL_TOKEN_RISK_ACTION` | "token risk score", "is this a rug" — transparent 0–100 risk score (evidence, not a verdict) (PRO+) |
+| `MADEONSOL_TOKEN_CANDLES_ACTION` | "token candles", "ohlcv", "price chart" — OHLCV candles 1m–1d (PRO+) |
+| `MADEONSOL_TOKEN_DEPTH_ACTION` | "token depth", "price impact", "slippage" — per-pool price impact (PRO+) |
+| `MADEONSOL_TOKEN_TOP_TRADERS_ACTION` | "top traders", "who profited" — wallets ranked by realized PnL or ROI on a token (PRO+) |
+| `MADEONSOL_TOKEN_BUNDLE_ACTION` | "bundle wallets", "how much do bundlers still hold" — launch bundle cohort and held % of supply |
+| `MADEONSOL_TOKEN_BUNDLES_ACTION` | "bundle clusters", "coordinated buys" — every coordinated buy cluster on a token over time (PRO+) |
+| `MADEONSOL_TOKEN_BUNDLE_SHARE_ACTION` | share of supply held right now by all bundle wallets (PRO+) |
+| `MADEONSOL_KOL_TOKEN_TRADES_ACTION` | "kol trades on token" — every stored KOL trade on one token, newest first |
+| `MADEONSOL_KOL_TOKEN_ENTRY_ORDER_ACTION` | "who bought first", "kol entry order" — ranked KOL first-buyers for a token |
+| `MADEONSOL_KOL_COMPARE_ACTION` | "compare kols" — side-by-side comparison of KOL wallets |
+| `MADEONSOL_KOL_ALERTS_RECENT_ACTION` | "kol alerts", "kol signals" — unified live KOL alert feed (PRO+) |
+| `MADEONSOL_DEPLOYER_STATS_ACTION` / `_LEADERBOARD_ACTION` / `_PROFILE_ACTION` / `_TOKENS_ACTION` / `_ALERT_STATS_ACTION` / `_BEST_TOKENS_ACTION` / `_RECENT_BONDS_ACTION` | Deployer Hunter reads: ecosystem stats, leaderboard, one deployer's profile and launches, alert stats, best tokens, recent bonds |
+| `MADEONSOL_DEPLOYER_AS_OF_ACTION` | "deployer reputation as of a date" — point-in-time deployer snapshot (PRO+) |
+| `MADEONSOL_DEPLOYER_REWARDS_ACTION` | "deployer creator fees" — pump.fun creator-fee rewards, collected vs attributed (PRO+) |
+| `MADEONSOL_WALLET_TRACKER_RELABEL_ACTION` | Rename (or clear) the label of a tracked wallet |
+| `MADEONSOL_SNIPER_RECENT_ACTION` / `MADEONSOL_SNIPER_BY_DEPLOYER_ACTION` | Early deploy observations — ULTRA/BUSINESS/ENTERPRISE API key only (keyless sniper retired, HTTP 410); not proof of execution, no guaranteed lead time |
+| `MADEONSOL_SNIPER_WATCHLIST_ACTION` / `_ADD_ACTION` / `_REMOVE_ACTION` | Manage your custom sniper deployer watchlist (ULTRA/BUSINESS/ENTERPRISE) |
 
 ## Additional methods (v1.0+)
 
@@ -360,43 +377,43 @@ ULTRA only for subscriptions — up to 10 active per user.
 
 ### Price Alerts *(new in 1.9)*
 
-CRUD for token dip/recovery price alerts. Fires when a token's market cap crosses your threshold. PRO=5 rules, ULTRA=25.
+CRUD for token dip/recovery price alerts. Fires when a token's market cap crosses your threshold. PRO=5 rules, ULTRA=50, BUSINESS=150.
 
 ```ts
 const { alert, webhook_secret } = await agent.methods.priceAlertsCreate(agent, {
-  name: "SOL dip buy",
+  name: "20% dip, then 15% recovery",
   token_mint: "So11111111111111111111111111111111111111112",
-  condition: "below",
-  threshold_mc_usd: 5_000_000_000,
-  cooldown_min: 120,
+  drop_pct: 20,       // fire when MC drops 20% from baseline
+  recovery_pct: 15,   // optional follow-up when MC recovers 15% from the dip low
   delivery_mode: "both",
   webhook_url: "https://you.com/hooks/price",
 });
 // store webhook_secret — shown ONCE
 
 await agent.methods.priceAlertsList(agent);
-await agent.methods.priceAlertsGet(agent, { alert_id: "uuid..." });
-await agent.methods.priceAlertsUpdate(agent, { alert_id: "uuid...", updates: { is_active: false } });
-await agent.methods.priceAlertsDelete(agent, { alert_id: "uuid..." });
+await agent.methods.priceAlertsGet(agent, { id: 123 });
+await agent.methods.priceAlertsUpdate(agent, { id: 123, updates: { is_active: false } });
+await agent.methods.priceAlertsDelete(agent, { id: 123 });
+await agent.methods.priceAlertsEvents(agent, { event_type: "dip", limit: 50 });
 ```
 
-Also exposed as `MADEONSOL_PRICE_ALERTS_LIST_ACTION` ("my price alerts") and `MADEONSOL_PRICE_ALERTS_CREATE_ACTION` ("alert me when token dips below").
+These are `agent.methods` only; there are no price-alert actions.
 
 ### Scout Leaderboard & KOL Consensus *(new in 1.9)*
 
 | Method / Action | Description |
 |---|---|
 | `agent.methods.scoutLeaderboard(agent, params)` | Top scout-tier KOLs ranked by first-touch follow-on rate, win rate, and ROI (PRO+) |
-| `agent.methods.kolConsensus(agent, params)` | Tokens with the strongest KOL agreement signal (PRO+) |
-| `agent.methods.peakHistory(agent, { mint })` | Historical peak-density windows for a token (PRO+) |
+| `agent.methods.kolConsensus(agent, { mint })` | KOL consensus on one token — KOL buyers vs sellers, exit rate, net SOL flow, median entry MC (PRO+) |
+| `agent.methods.peakHistory(agent, { mint })` | Peak market-cap history for a token — ATH MC, drawdown from peak, MC at bond and after bond (PRO+) |
 | `agent.methods.coordinationHistory(agent, params)` | Global coordination event log (PRO+) |
 
 ```ts
-const { leaderboard } = await agent.methods.scoutLeaderboard(agent, { period: "30d", limit: 25 });
-const { tokens } = await agent.methods.kolConsensus(agent, { min_kols: 5, period: "24h" });
+const scouts = await agent.methods.scoutLeaderboard(agent, { limit: 25, sort: "scout_score" });
+const { consensus } = await agent.methods.kolConsensus(agent, { mint: "TOKEN_MINT" });
 ```
 
-Also exposed as `MADEONSOL_SCOUT_LEADERBOARD_ACTION` and `MADEONSOL_KOL_CONSENSUS_ACTION`.
+These are `agent.methods` only; there are no scout-leaderboard or KOL-consensus actions.
 
 ### Wallet Derived Stats *(new in 1.9)*
 
@@ -421,7 +438,7 @@ console.log(lastRateLimit); // { limit: "10000", remaining: "9999", reset: "..."
 
 | Tier | Price | Wallets tracked | Requests/day |
 |------|-------|-----------------|--------------|
-| BASIC (free) | $0 | 10 | 200 |
+| BASIC (free) | $0 | — | 200 |
 | PRO | €43/mo (€430/yr) ≈ $49 | 50 | 10,000 |
 | ULTRA | €131/mo (€1310/yr) ≈ $149 | 250 + WS events | 100,000 |
 | BUSINESS | €400/mo (€4000/yr) ≈ $449 | 1,000 + WS events | 500,000 |
