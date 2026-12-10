@@ -567,14 +567,11 @@ export async function walletPositions(agent: Agent, params: { address: string })
  * `transfer_delta` (on-chain amount − trade-derived net position, exposing non-swap flows like
  * airdrops, insider funding, wallet-hopping). Distinct from `walletPositions` (trade-derived FIFO):
  * holdings = what the wallet actually holds right now. `limit` 1–500 (default 200); `min_value_usd`
- * ≥0 (default 0). ULTRA only.
+ * ≥0 (default 0). ULTRA with an API key; keyless x402 $0.01 (2.6.0).
  */
 export async function walletHoldings(agent: Agent, params: { address: string; limit?: number; min_value_usd?: number }) {
-  const qs = new URLSearchParams();
-  if (params.limit !== undefined) qs.set("limit", String(params.limit));
-  if (params.min_value_usd !== undefined) qs.set("min_value_usd", String(params.min_value_usd));
-  const query = qs.toString() ? `?${qs.toString()}` : "";
-  return restQuery(agent, "GET", `/wallet/${encodeURIComponent(params.address)}/holdings${query}`);
+  const { address, ...rest } = params;
+  return query(agent, `/api/x402/wallet/${encodeURIComponent(address)}/holdings`, rest as Record<string, string | number>);
 }
 
 export async function walletTrades(
@@ -707,9 +704,9 @@ export async function kolTokenTrades(agent: Agent, params: { mint: string; limit
   return restQuery(agent, "GET", `/kol/tokens/${encodeURIComponent(params.mint)}/trades${query}`);
 }
 
-/** Per-venue liquidity map: every DEX pool a token trades in (live vs parked), plus fragmentation + top-pool share. Returns `pools[]` ({ pool_address, dex, quote_mint, liquidity_usd, last_price_sol, last_swap_at, amm_id, is_active }) and a `summary` ({ pool_count, active_pool_count, dex_count, dexes, total_liquidity_usd, primary_pool, primary_dex, top_pool_share_pct }). PRO/ULTRA only. */
+/** Per-venue liquidity map: every DEX pool a token trades in (live vs parked), plus fragmentation + top-pool share. Returns `pools[]` ({ pool_address, dex, quote_mint, liquidity_usd, last_price_sol, last_swap_at, amm_id, is_active }) and a `summary` ({ pool_count, active_pool_count, dex_count, dexes, total_liquidity_usd, primary_pool, primary_dex, top_pool_share_pct }). PRO/ULTRA with an API key; keyless x402 $0.005 (2.6.0). */
 export async function tokenPools(agent: Agent, params: { mint: string }) {
-  return restQuery(agent, "GET", `/tokens/${encodeURIComponent(params.mint)}/pools`);
+  return query(agent, `/api/x402/tokens/${encodeURIComponent(params.mint)}/pools`);
 }
 
 /**
@@ -1020,7 +1017,7 @@ export async function tokenTopTraders(agent: Agent, params: { mint: string; limi
  * trade in it), early_buyer_rank, slot, block_time, traded_at. Filter by
  * `action`, `wallet`, `since`/`until` (unix sec); unlike walletTrades (90d default) the default
  * window is the FULL history. Coverage honesty: the tape starts 2026-04-12 and is
- * pump.fun-pipeline scoped — see the response `coverage` block (history_start, scope). PRO/ULTRA only.
+ * pump.fun-pipeline scoped — see the response `coverage` block (history_start, scope). PRO/ULTRA with an API key; keyless x402 $0.005 (2.6.0).
  */
 export async function tokenTrades(
   agent: Agent,
@@ -1034,15 +1031,10 @@ export async function tokenTrades(
     until?: number;
   },
 ) {
-  const qs = new URLSearchParams();
-  if (params.limit !== undefined) qs.set("limit", String(params.limit));
-  if (params.cursor) qs.set("cursor", params.cursor);
-  if (params.action) qs.set("action", params.action);
-  if (params.wallet) qs.set("wallet", params.wallet);
-  if (params.since !== undefined) qs.set("since", String(params.since));
-  if (params.until !== undefined) qs.set("until", String(params.until));
-  const query = qs.toString() ? `?${qs.toString()}` : "";
-  return restQuery(agent, "GET", `/tokens/${encodeURIComponent(params.mint)}/trades${query}`);
+  const { mint, ...rest } = params;
+  const q: Record<string, string | number> = {};
+  for (const [k, v] of Object.entries(rest)) if (v !== undefined && v !== "") q[k] = v as string | number;
+  return query(agent, `/api/x402/tokens/${encodeURIComponent(mint)}/trades`, q);
 }
 
 /** Bulk buyer-quality scoring for up to 50 mints. Shares the 5-min LRU cache with the single-mint endpoint. */
